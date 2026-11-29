@@ -96,17 +96,34 @@ document.addEventListener('DOMContentLoaded', () => {
     ];
 
     // Carrega todos os livros da API Python ou Fallback Local
+    let baseApiCatalogo = '';
     async function carregarLivrosAPI() {
-        try {
-            const apiUrl = (window.location.origin && window.location.origin.startsWith('http') ? '' : 'http://localhost:5000') + '/api/livros';
-            const res = await fetch(apiUrl);
-            if (res.ok) {
-                todosOsLivros = await res.json();
-                console.log(`Catálogo: ${todosOsLivros.length} grimórios carregados com sucesso.`);
-            } else {
-                throw new Error();
+        const bases = [];
+        if (window.location.origin && window.location.origin.startsWith('http')) {
+            bases.push('');
+        }
+        bases.push('http://127.0.0.1:8000', 'http://localhost:8000', 'http://localhost:5000');
+
+        let carregado = false;
+        for (const base of bases) {
+            try {
+                const res = await fetch(`${base}/api/livros`);
+                if (res.ok) {
+                    const dados = await res.json();
+                    if (Array.isArray(dados)) {
+                        todosOsLivros = dados;
+                        baseApiCatalogo = base;
+                        carregado = true;
+                        console.log(`Catálogo: ${todosOsLivros.length} grimórios carregados com sucesso.`);
+                        break;
+                    }
+                }
+            } catch {
+                // tenta próxima base
             }
-        } catch (err) {
+        }
+
+        if (!carregado) {
             console.log('Modo local/fallback ativado para o catálogo.');
             todosOsLivros = livrosFallback;
         }
@@ -185,8 +202,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const meta = metadadosTipos[tj] || { titulo: `Tópico: ${tj}`, descricao: 'Grimórios e aventuras do acervo.' };
 
             htmlFinal += `
-                <section class="topico-tipo-jogo-secao" style="margin-bottom: 50px;">
-                    <div class="category-header" style="margin-top: 20px;">
+                <section class="topico-tipo-jogo-secao" style="margin-bottom: 85px; padding-bottom: 35px; border-bottom: 3px solid var(--border-color);">
+                    <div class="category-header" style="margin-top: 25px;">
                         <div>
                             <h3 style="margin-bottom: 4px;">${meta.titulo}</h3>
                             <p style="color: var(--text-muted); font-size: 0.95rem; margin: 0; font-style: italic;">${meta.descricao}</p>
@@ -219,7 +236,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const totalAv = livro.total_avaliacoes ? `(${livro.total_avaliacoes})` : '';
 
         // Se a capa_url for vazia ou falhar, usa o placeholderSvg
-        const capaFinal = livro.capa_url || `../imagens/capas/livro_${livro.id}.svg`;
+        let capaFinal = livro.capa_url || `../imagens/capas/livro_${livro.id}.svg`;
+        if (baseApiCatalogo && capaFinal.startsWith('../uploads/')) {
+            capaFinal = `${baseApiCatalogo}/${capaFinal.replace(/^\.\.\//, '')}`;
+        }
 
         return `
             <article class="book-card" data-id="${livro.id}">
@@ -245,10 +265,17 @@ document.addEventListener('DOMContentLoaded', () => {
                         ${escapeHtml(livro.sinopse ? (livro.sinopse.length > 130 ? livro.sinopse.slice(0, 130) + '...' : livro.sinopse) : 'Grimório do acervo dracônico.')}
                     </p>
 
-                    <div style="display: flex; gap: 8px; align-items: center; justify-content: space-between;">
+                    <div style="display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap;">
                         <a href="detalhes.html?id=${livro.id}" class="btn-details" style="flex: 1; text-align: center; padding: 10px 14px; text-decoration: none; border-radius: 6px; font-weight: bold; background: var(--btn-bg); color: var(--text-main); border: 1px solid var(--border-color); transition: all 0.2s;">
                             Ver Detalhes
                         </a>
+                        ${livro.arquivo_url ? `
+                            <a href="${escapeHtml(livro.arquivo_url.startsWith('/api/') ? ((window.location.origin && window.location.origin.startsWith('http') ? '' : 'http://localhost:5000') + livro.arquivo_url) : livro.arquivo_url)}" download
+                               style="padding: 10px 14px; border-radius: 6px; font-weight: bold; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; background: #10b981; color: #fff;"
+                               title="Baixar Arquivo PDF">
+                                <i class="fa-solid fa-file-arrow-down"></i> PDF
+                            </a>
+                        ` : ''}
                         ${livro.link_compra ? `
                             <a href="${escapeHtml(livro.link_compra)}" target="_blank" rel="noopener noreferrer" 
                                style="padding: 10px 14px; border-radius: 6px; font-weight: bold; text-decoration: none; display: inline-flex; align-items: center; ${livro.tipo_link === 'financiamento' ? 'background: #8b5cf6; color: #fff;' : 'background: var(--accent-color); color: var(--accent-text);'}" 
