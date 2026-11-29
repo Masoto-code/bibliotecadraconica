@@ -348,7 +348,13 @@
                 formData.append('categoria', categoria);
                 formData.append('sinopse', descricao);
                 formData.append('descricao', descricao);
-                formData.append('usuario_id', usuarioAtual.id || 1);
+                formData.append('usuario_id', usuarioAtual.id || '');
+                if (usuarioAtual.email) {
+                    formData.append('usuario_email', usuarioAtual.email);
+                }
+                if (usuarioAtual.nome) {
+                    formData.append('usuario_nome', usuarioAtual.nome);
+                }
 
                 if (capaFile) {
                     formData.append('capa_arquivo', capaFile);
@@ -358,26 +364,50 @@
                     formData.append('arquivo', pdfFile);
                 }
 
-                try {
-                    const baseUrl = Auth.getBaseUrl();
-                    const res = await fetch(`${baseUrl}/api/livros/submeter`, {
+                async function enviarParaEndpoint(urlBase) {
+                    const res = await fetch(`${urlBase}/api/livros/submeter`, {
                         method: 'POST',
                         body: formData
                     });
-
+                    const rawText = await res.text();
                     let data = {};
                     try {
-                        const rawText = await res.text();
                         data = rawText ? JSON.parse(rawText) : {};
                     } catch {
                         data = {};
                     }
+                    return { res, data, rawText, urlBase };
+                }
+
+                try {
+                    const baseUrl = Auth.getBaseUrl();
+                    let tentativa = await enviarParaEndpoint(baseUrl);
+
+                    // Fallback automático se estiver usando Live Server ou outra porta estática sem a rota da API Django
+                    if (!tentativa.res.ok && [404, 405, 501].includes(tentativa.res.status) && baseUrl === '') {
+                        for (const altBase of ['http://127.0.0.1:8000', 'http://localhost:8000', 'http://localhost:5000']) {
+                            try {
+                                const alt = await enviarParaEndpoint(altBase);
+                                tentativa = alt;
+                                if (alt.res.ok || (alt.data && alt.data.erro)) break;
+                            } catch {
+                                // tenta próximo
+                            }
+                        }
+                    }
+
+                    const { res, data, urlBase: baseUsada } = tentativa;
 
                     if (res.ok && (data.id || data.livro)) {
+                        const linkRelativo = data.download_url || (data.livro && data.livro.arquivo_url) || `/api/livros/${data.id || data.livro.id}/download`;
+                        const linkFinal = linkRelativo.startsWith('/api/') ? `${baseUsada}${linkRelativo}` : linkRelativo;
                         form.style.display = 'none';
                         cardSucesso.style.display = 'block';
                         document.getElementById('sucessoTextoMensagem').innerHTML = `
-                            O livro <strong>"${titulo}"</strong> foi enviado com sucesso! Como o arquivo PDF é pesado, ele foi armazenado em disco e substituído por um link direto de download.<br><br>
+                            O livro <strong>"${titulo}"</strong> foi enviado com sucesso! Como o arquivo PDF é pesado, ele foi armazenado em disco e substituído por um link direto de download:<br><br>
+                            <a href="${linkFinal}" download class="btn-compra" style="display: inline-flex; align-items: center; gap: 8px; background: #10b981; color: #fff; text-decoration: none; padding: 10px 18px; border-radius: 8px; font-weight: bold;">
+                                <i class="fa-solid fa-file-arrow-down"></i> Testar Link de Download do PDF
+                            </a><br><br>
                             A obra foi encaminhada à <strong>Central de Administradores</strong> para avaliação antes de ser publicada no catálogo oficial.
                         `;
                     } else {
@@ -385,12 +415,12 @@
                         if (erroBackend.toLowerCase().includes('conta') || erroBackend.toLowerCase().includes('usuario') || res.status === 401) {
                             exibirAlertaContaNaoEncontrada();
                         } else {
-                            throw new Error(erroBackend || 'Falha ao submeter o livro.');
+                            throw new Error(erroBackend || `Falha ao submeter o livro (HTTP ${res.status}). Verifique se o servidor Django está rodando.`);
                         }
                     }
                 } catch (err) {
                     const erroStr = err.message || '';
-                    if (!Auth.getUsuario() || erroStr.toLowerCase().includes('conta') || erroStr.includes('json') || erroStr.includes('Unexpected')) {
+                    if (!Auth.getUsuario()) {
                         exibirAlertaContaNaoEncontrada();
                     } else {
                         feedback.textContent = erroStr || 'Erro de conexão com o servidor da guilda.';

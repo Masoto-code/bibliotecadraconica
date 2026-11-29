@@ -416,18 +416,35 @@
                 setTimeout(() => { feedback.style.display = 'none'; }, 6000);
             }
 
+            let apiBaseResolvida = Auth.getBaseUrl();
+
             async function carregarSubmissoes() {
-                try {
-                    const baseUrl = Auth.getBaseUrl();
-                    const res = await fetch(`${baseUrl}/api/livros/submissoes?status=todos`);
-                    if (res.ok) {
-                        todasSubmissoes = await res.json();
-                    } else {
-                        const resP = await fetch(`${baseUrl}/api/livros/submissoes?apenas_pendentes=true`);
-                        todasSubmissoes = resP.ok ? await resP.json() : [];
+                const usuario = Auth.getUsuario() || {};
+                const params = new URLSearchParams({
+                    status: 'todos',
+                    admin_id: usuario.id || '',
+                    admin_email: usuario.email || ''
+                });
+
+                const bases = [Auth.getBaseUrl()];
+                if (!bases.includes('http://127.0.0.1:8000')) bases.push('http://127.0.0.1:8000');
+                if (!bases.includes('http://localhost:8000')) bases.push('http://localhost:8000');
+
+                todasSubmissoes = [];
+                for (const base of bases) {
+                    try {
+                        const res = await fetch(`${base}/api/livros/submissoes?${params.toString()}`);
+                        if (res.ok) {
+                            const dados = await res.json();
+                            if (Array.isArray(dados)) {
+                                todasSubmissoes = dados;
+                                apiBaseResolvida = base;
+                                break;
+                            }
+                        }
+                    } catch {
+                        // tenta próxima base
                     }
-                } catch {
-                    todasSubmissoes = [];
                 }
 
                 atualizarContadores();
@@ -478,7 +495,8 @@
                     const tipoJogo = livro.tipo_jogo || 'Fantasia Medieval';
                     const sinopse = livro.sinopse || 'Sem descrição cadastrada.';
                     const tagsArray = livro.tags ? livro.tags.split(',').map(t => t.trim()).filter(Boolean) : ['RPG', sistema];
-                    const pdfUrl = livro.arquivo_url;
+                    const rawPdfUrl = livro.arquivo_url;
+                    const pdfUrl = rawPdfUrl ? (rawPdfUrl.startsWith('/api/') ? `${apiBaseResolvida || Auth.getBaseUrl()}${rawPdfUrl}` : rawPdfUrl) : '';
 
                     const tagsHtml = tagsArray.map(t => `<span class="tag-badge"><i class="fa-solid fa-tag"></i> #${t.replace(/^#/, '')}</span>`).join(' ');
 
@@ -554,7 +572,7 @@
 
             window.moderarLivro = async function (livroId, acao, motivo = '') {
                 try {
-                    const baseUrl = Auth.getBaseUrl();
+                    const baseUrl = apiBaseResolvida || Auth.getBaseUrl();
                     const res = await fetch(`${baseUrl}/api/livros/${livroId}/moderar`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },

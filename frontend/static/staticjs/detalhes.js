@@ -294,44 +294,77 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Em seguida, consulta a API Python para obter os dados do banco
-    fetch(`${(window.location.origin && window.location.origin.startsWith('http') ? '' : 'http://localhost:5000')}/api/livros/${livroId}`)
-        .then(res => res.json())
-        .then(livroBanco => {
-            if (livroBanco && livroBanco.titulo) {
-                atualizarPagina({
-                    titulo: livroBanco.titulo,
-                    autor: livroBanco.autor,
-                    sistema: livroBanco.sistema,
-                    sinopse: livroBanco.sinopse,
-                    capa: livroBanco.capa_url,
-                    link_compra: livroBanco.link_compra,
-                    tipo_link: livroBanco.tipo_link,
-                    tags: livroBanco.tags,
-                    arquivo_url: livroBanco.arquivo_url
-                });
+    // Em seguida, consulta a API Python (com fallback automático para porta 8000 do Django)
+    (async () => {
+        const bases = [];
+        if (window.location.origin && window.location.origin.startsWith('http')) {
+            bases.push('');
+        }
+        bases.push('http://127.0.0.1:8000', 'http://localhost:8000', 'http://localhost:5000');
 
-                // Se foi submetido por usuário / comunidade
-                const badgeCriador = document.getElementById('comunidadeCriadorBadge');
-                const nomeCriador = document.getElementById('nomeCriadorSubmissao');
-                if (badgeCriador && nomeCriador && livroBanco.usuario_submissao_nome) {
-                    nomeCriador.textContent = livroBanco.usuario_submissao_nome;
-                    badgeCriador.style.display = 'block';
-                }
+        let livroBanco = null;
+        let baseApi = '';
 
-                // Se possui arquivo de RPG / PDF enviado
-                const downloadContainer = document.getElementById('downloadContainer');
-                const btnDownload = document.getElementById('btnDownloadArquivo');
-                if (downloadContainer && btnDownload && livroBanco.arquivo_url) {
-                    btnDownload.href = livroBanco.arquivo_url;
-                    downloadContainer.style.display = 'block';
-                    btnDownload.onclick = () => {
-                        fetch(`${(window.location.origin && window.location.origin.startsWith('http') ? '' : 'http://localhost:5000')}/api/livros/${livroId}/download`, { method: 'POST' }).catch(() => {});
-                    };
+        for (const base of bases) {
+            try {
+                const res = await fetch(`${base}/api/livros/${livroId}`);
+                if (res.ok) {
+                    const dados = await res.json();
+                    if (dados && dados.titulo) {
+                        livroBanco = dados;
+                        baseApi = base;
+                        break;
+                    }
                 }
+            } catch {
+                // tenta próxima base
             }
-        })
-        .catch(() => {
-            // Silencioso - fallback local aplicado
+        }
+
+        if (!livroBanco) return;
+
+        let capaResolvida = livroBanco.capa_url;
+        if (capaResolvida && baseApi && capaResolvida.startsWith('../uploads/')) {
+            capaResolvida = `${baseApi}/${capaResolvida.replace(/^\.\.\//, '')}`;
+        }
+
+        atualizarPagina({
+            titulo: livroBanco.titulo,
+            autor: livroBanco.autor,
+            sistema: livroBanco.sistema,
+            sinopse: livroBanco.sinopse,
+            capa: capaResolvida,
+            link_compra: livroBanco.link_compra,
+            tipo_link: livroBanco.tipo_link,
+            tags: livroBanco.tags,
+            arquivo_url: livroBanco.arquivo_url
         });
+
+        // Se foi submetido por usuário / comunidade
+        const badgeCriador = document.getElementById('comunidadeCriadorBadge');
+        const nomeCriador = document.getElementById('nomeCriadorSubmissao');
+        if (badgeCriador && nomeCriador && livroBanco.usuario_submissao_nome) {
+            nomeCriador.textContent = livroBanco.usuario_submissao_nome;
+            badgeCriador.style.display = 'block';
+        }
+
+        // Se possui arquivo de RPG / PDF enviado
+        const downloadContainer = document.getElementById('downloadContainer');
+        const btnDownload = document.getElementById('btnDownloadArquivo');
+        if (downloadContainer && btnDownload && livroBanco.arquivo_url) {
+            const urlDownload = livroBanco.arquivo_url.startsWith('/api/')
+                ? `${baseApi}${livroBanco.arquivo_url}`
+                : livroBanco.arquivo_url;
+            btnDownload.href = urlDownload;
+            btnDownload.setAttribute('download', '');
+            downloadContainer.style.display = 'block';
+            if (!livroBanco.arquivo_url.startsWith('/api/')) {
+                btnDownload.onclick = () => {
+                    fetch(`${baseApi}/api/livros/${livroId}/download`, { method: 'POST' }).catch(() => {});
+                };
+            } else {
+                btnDownload.onclick = null;
+            }
+        }
+    })();
 });

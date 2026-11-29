@@ -81,9 +81,9 @@ nav a:hover, nav a.active {
 /* ================= 2. HERO SECTION ÉPICA ================= */
 .hero-epic {
     text-align: center;
-    padding: 60px 20px 45px;
+    padding: 80px 20px 70px;
     background: var(--hero-bg);
-    border-bottom: 1px solid var(--border-color);
+    border-bottom: 3px solid var(--border-color);
 }
 
 .hero-pill {
