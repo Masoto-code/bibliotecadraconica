@@ -415,7 +415,7 @@
                         if (erroBackend.toLowerCase().includes('conta') || erroBackend.toLowerCase().includes('usuario') || res.status === 401) {
                             exibirAlertaContaNaoEncontrada();
                         } else {
-                            throw new Error(erroBackend || `Falha ao submeter o livro (HTTP ${res.status}). Verifique se o servidor Django está rodando.`);
+                            throw new Error(erroBackend || 'Ops, algo deu errado. Tente novamente em instantes.');
                         }
                     }
                 } catch (err) {
@@ -423,7 +423,7 @@
                     if (!Auth.getUsuario()) {
                         exibirAlertaContaNaoEncontrada();
                     } else {
-                        feedback.textContent = erroStr || 'Erro de conexão com o servidor da guilda.';
+                        feedback.textContent = erroStr || 'Ops, algo deu errado. Tente novamente em instantes.';
                         feedback.style.background = 'rgba(239, 68, 68, 0.15)';
                         feedback.style.border = '1px solid #ef4444';
                         feedback.style.color = '#ef4444';

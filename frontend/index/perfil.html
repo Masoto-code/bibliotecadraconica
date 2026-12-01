@@ -45,7 +45,7 @@
                 <a href="login.html" class="btn-destaque-perfil" style="text-decoration: none; padding: 12px 28px;">
                     ⚔️ Fazer Login na Taverna
                 </a>
-                <a href="login.html" class="btn-editar-perfil" style="text-decoration: none; padding: 12px 28px;">
+                <a href="cadastro.html" class="btn-editar-perfil" style="text-decoration: none; padding: 12px 28px;">
                     📜 Cadastrar Nova Ficha
                 </a>
             </div>
@@ -54,7 +54,7 @@
         <!-- Estado: Usuário LOGADO -->
         <section id="perfilLogado" class="perfil-container" style="display: none; margin-top: 30px;">
             <!-- Capa / Banner da Guilda -->
-            <div class="perfil-banner">
+            <div class="perfil-banner" id="perfilBanner">
                 <span style="background: rgba(0,0,0,0.6); color: #fff; padding: 6px 14px; border-radius: 20px; font-size: 0.85rem; border: 1px solid rgba(255,255,255,0.2);">
                     🏰 Hall dos Heróis & Cronistas
                 </span>
@@ -247,6 +247,14 @@
                         <button type="button" class="avatar-option-btn" data-avatar="🪙" title="Ladino">🪙</button>
                         <button type="button" class="avatar-option-btn" data-avatar="📖" title="Bardo">📖</button>
                     </div>
+                </div>
+
+                <!-- Banner do Perfil (opcional) -->
+                <div class="form-group" style="margin-bottom: 18px;">
+                    <label for="uploadBannerInput" style="color: var(--text-main); font-weight: bold; display: block; margin-bottom: 6px;">
+                        Banner do Perfil (opcional — mantém o padrão se não enviar):
+                    </label>
+                    <input type="file" id="uploadBannerInput" accept="image/*" class="form-control" style="width: 100%; padding: 8px;">
                 </div>
 
                 <!-- Biografia / Sobre o Aventureiro -->

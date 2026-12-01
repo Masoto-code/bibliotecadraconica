@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Criar Conta - Biblioteca Dracônica</title>
+    <link rel="icon" type="image/png" href="../icones/logo.png">
+    <link rel="stylesheet" href="../static/staticcss/theme.css">
+    <link rel="stylesheet" href="../static/staticcss/style.css">
+    <script>
+        if (localStorage.getItem('tema') === 'claro') {
+            document.documentElement.classList.add('light-theme');
+        }
+    </script>
+    <style>
+        .auth-container { max-width: 500px; margin: 40px auto 80px; padding: 0 20px; }
+        .auth-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 12px; padding: 35px 30px; box-shadow: var(--shadow-md); }
+        .auth-title { margin-top: 0; margin-bottom: 22px; text-align: center; color: var(--accent-color); }
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; margin-bottom: 6px; font-weight: 600; color: var(--text-main); font-size: 0.95rem; }
+        .form-control { width: 100%; padding: 12px 14px; box-sizing: border-box; font-size: 1rem; }
+        .password-requirements { font-size: 0.82rem; color: var(--text-muted); margin-top: 6px; line-height: 1.4; background: rgba(0, 0, 0, 0.2); padding: 8px 12px; border-radius: 6px; border: 1px dashed var(--border-color); }
+        .btn-submit { width: 100%; background: var(--accent-color); color: var(--accent-text); padding: 14px; border: none; border-radius: 8px; font-size: 1.05rem; font-weight: bold; cursor: pointer; margin-top: 10px; transition: opacity 0.2s; }
+        .btn-submit:hover { opacity: 0.95; }
+        .feedback-msg { display: none; padding: 12px 16px; border-radius: 6px; margin-bottom: 18px; font-size: 0.95rem; font-weight: 600; }
+        .feedback-error { background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; color: #ef4444; }
+        .feedback-success { background: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; color: #22c55e; }
+        .auth-links { margin-top: 20px; text-align: center; font-size: 0.95rem; }
+        .auth-links a { color: var(--accent-color); text-decoration: none; font-weight: 600; }
+        .auth-links a:hover { text-decoration: underline; }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+    <header class="navbar">
+        <div class="logo">
+            <a href="inicial.html" style="display: flex; align-items: center; gap: 15px; text-decoration: none; color: inherit;">
+                <img class="logo2" src="../icones/logo.png" alt="Logo da Biblioteca Dracônica">
+                <h1>BIBLIOTECA DRACÔNICA</h1>
+            </a>
+        </div>
+        <nav>
+            <a href="inicial.html">Início</a>
+            <a href="index.html">Catálogo</a>
+            <a href="cadastrar-livro.html">Cadastrar Livro</a>
+            <a href="forum.html">Fórum</a>
+            <a href="perfil.html">Meu Perfil</a>
+            <a href="login.html" class="btn-login">Entrar</a>
+            <button id="theme-toggle" class="btn-theme">☀️ Tema Claro</button>
+        </nav>
+    </header>
+
+    <main id="main-content">
+        <div class="auth-container">
+            <div class="auth-card">
+                <h2 class="auth-title">📜 Criar Conta</h2>
+                <div id="authFeedback" class="feedback-msg" role="alert"></div>
+
+                <form id="formRegister">
+                    <div class="form-group">
+                        <label for="regNome">Nome de Usuário:</label>
+                        <input type="text" id="regNome" class="form-control" placeholder="Ex: Eldrin, o Mago" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="regEmail">E-mail:</label>
+                        <input type="email" id="regEmail" class="form-control" placeholder="seuemail@gmail.com" required autocomplete="email">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="regSenha">Senha:</label>
+                        <input type="password" id="regSenha" class="form-control" placeholder="Crie uma senha forte" required autocomplete="new-password">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="regConfirmarSenha">Confirme sua senha:</label>
+                        <input type="password" id="regConfirmarSenha" class="form-control" placeholder="Repita a senha exatamente" required autocomplete="new-password">
+                        <div class="password-requirements">
+                            🔒 A senha deve conter no mínimo <strong>8 caracteres</strong>, <strong>1 letra maiúscula</strong>, <strong>1 letra minúscula</strong>, <strong>1 número</strong> e <strong>1 caractere especial</strong> (!@#$%^&amp;* etc).
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-submit">Criar Conta</button>
+                </form>
+
+                <div class="auth-links">
+                    <a href="login.html">Já tem conta? Entrar</a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Biblioteca Dracônica - Todos os direitos reservados | <a href="termos-privacidade.html" style="color: var(--accent-color);">Termos de Privacidade</a></p>
+    </footer>
+
+    <script src="../static/staticjs/tema.js"></script>
+    <script src="../static/staticjs/auth.js"></script>
+    <script src="../static/staticjs/acessibilidade.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const formReg = document.getElementById('formRegister');
+            const feedback = document.getElementById('authFeedback');
+
+            function showFeedback(msg, isSuccess) {
+                feedback.textContent = msg;
+                feedback.className = `feedback-msg ${isSuccess ? 'feedback-success' : 'feedback-error'}`;
+                feedback.style.display = 'block';
+            }
+
+            formReg.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                feedback.style.display = 'none';
+
+                const nome = document.getElementById('regNome').value.trim();
+                const email = document.getElementById('regEmail').value.trim();
+                const senha = document.getElementById('regSenha').value;
+                const confirmarSenha = document.getElementById('regConfirmarSenha').value;
+
+                if (senha !== confirmarSenha) {
+                    showFeedback('A senha e a confirmação de senha não coincidem.', false);
+                    return;
+                }
+
+                const checagem = Auth.validarSenha(senha);
+                if (!checagem.valida) {
+                    showFeedback(checagem.erro, false);
+                    return;
+                }
+
+                const res = await Auth.register(nome, email, senha, confirmarSenha, '/imagens/avatar-padrao.svg');
+                if (res.sucesso) {
+                    const avisoEmail = res.email_enviado ? ' Enviamos um link de confirmação para o seu e-mail.' : '';
+                    showFeedback(`✨ Conta criada com sucesso!${avisoEmail} Escolha seu avatar...`, true);
+                    setTimeout(() => { window.location.href = 'avatar.html'; }, 1000);
+                } else {
+                    showFeedback(res.erro || 'Ops, algo deu errado. Tente novamente em instantes.', false);
+                }
+            });
+        });
+    </script>
+</body>
+</html>

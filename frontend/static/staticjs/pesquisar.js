@@ -12,6 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let tipoJogoAtivo = 'Todos';
     let aquisicaoAtiva = 'todos';
     let termoBusca = '';
+    let limiteExibicao = 16;
 
     // Metadados dos Tópicos de Tipo de Jogo (sem emojis excessivos)
     const metadadosTipos = {
@@ -37,8 +38,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    // Imagem SVG elegante em caso de falha de conexão com imagem externa
-    const placeholderSvg = "data:image/svg+xml;charset=UTF-8,%3Csvg%20width%3D%27300%27%20height%3D%27420%27%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20300%20420%27%20preserveAspectRatio%3D%27none%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%25%27%20stop-color%3D%27%231c1f2b%27%2F%3E%3Cstop%20offset%3D%27100%25%27%20stop-color%3D%27%230d0f14%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%27100%25%27%20height%3D%27100%25%27%20fill%3D%27url(%23g)%27%2F%3E%3Ctext%20x%3D%2750%25%27%20y%3D%2748%25%27%20fill%3D%27%23facc15%27%20font-family%3D%27sans-serif%27%20font-size%3D%2716%27%20font-weight%3D%27bold%27%20text-anchor%3D%27middle%27%3EBiblioteca%20Drac%C3%B4nica%3C%2Ftext%3E%3Ctext%20x%3D%2750%25%27%20y%3D%2755%25%27%20fill%3D%27%2394a3b8%27%20font-family%3D%27sans-serif%27%20font-size%3D%2712%27%20text-anchor%3D%27middle%27%3EGrim%C3%B3rio%20de%20RPG%3C%2Ftext%3E%3C%2Fsvg%3E";
+    // Capa neutra simples com título e autor (usada apenas quando não há capa real)
+    function renderCapaNeutra(titulo, autor) {
+        return `
+            <div class="capa-neutra" style="width: 100%; height: 100%; min-height: 220px; background: linear-gradient(160deg, #242731 0%, #171920 100%); display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 18px; text-align: center; box-sizing: border-box; border-bottom: 1px solid var(--border-color);">
+                <span style="font-size: 1.05rem; font-weight: 700; color: #f3e5ab; line-height: 1.3; margin-bottom: 8px;">${escapeHtml(titulo || 'Sem título')}</span>
+                <span style="font-size: 0.82rem; color: #cbd5e1;">${escapeHtml(autor || '')}</span>
+            </div>
+        `;
+    }
 
     // Acervo completo com 44 grimórios (Básicos, Suplementos e Homebrews) com capas em URLs diretas na Web
     const livrosFallback = [
@@ -180,9 +188,13 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        // Agrupa os livros filtrados por Tipo de Jogo
+        // Limita exibição inicial para carregamento instantâneo
+        const totalFiltrados = filtrados.length;
+        const visiveis = filtrados.slice(0, limiteExibicao);
+
+        // Agrupa os livros visíveis por Tipo de Jogo
         const grupos = {};
-        filtrados.forEach(l => {
+        visiveis.forEach(l => {
             const tj = l.tipo_jogo || 'Fantasia Medieval';
             if (!grupos[tj]) grupos[tj] = [];
             grupos[tj].push(l);
@@ -202,7 +214,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const meta = metadadosTipos[tj] || { titulo: `Tópico: ${tj}`, descricao: 'Grimórios e aventuras do acervo.' };
 
             htmlFinal += `
-                <section class="topico-tipo-jogo-secao" style="margin-bottom: 85px; padding-bottom: 35px; border-bottom: 3px solid var(--border-color);">
+                <section class="topico-tipo-jogo-secao" style="margin-bottom: 65px; padding-bottom: 30px; border-bottom: 3px solid var(--border-color);">
                     <div class="category-header" style="margin-top: 25px;">
                         <div>
                             <h3 style="margin-bottom: 4px;">${meta.titulo}</h3>
@@ -218,7 +230,25 @@ document.addEventListener('DOMContentLoaded', () => {
             `;
         });
 
+        if (visiveis.length < totalFiltrados) {
+            htmlFinal += `
+                <div style="text-align: center; margin: 30px 0 50px;">
+                    <button type="button" id="btnCarregarMaisLivros" style="background: var(--accent-color); color: var(--accent-text); border: none; border-radius: 8px; padding: 12px 28px; font-size: 1rem; font-weight: bold; cursor: pointer;">
+                        Carregar mais livros (${visiveis.length} de ${totalFiltrados})
+                    </button>
+                </div>
+            `;
+        }
+
         container.innerHTML = htmlFinal;
+
+        const btnMais = document.getElementById('btnCarregarMaisLivros');
+        if (btnMais) {
+            btnMais.addEventListener('click', () => {
+                limiteExibicao += 16;
+                renderizarCatalogo();
+            });
+        }
     }
 
     // Renderiza cada card com capas web diretas e badges sem excesso de emojis
@@ -235,20 +265,18 @@ document.addEventListener('DOMContentLoaded', () => {
         const notaEstrelas = livro.media_nota ? `${livro.media_nota} ★` : 'Novo!';
         const totalAv = livro.total_avaliacoes ? `(${livro.total_avaliacoes})` : '';
 
-        // Se a capa_url for vazia ou falhar, usa o placeholderSvg
-        let capaFinal = livro.capa_url || `../imagens/capas/livro_${livro.id}.svg`;
+        let capaFinal = (livro.capa_url || '').trim();
         if (baseApiCatalogo && capaFinal.startsWith('../uploads/')) {
             capaFinal = `${baseApiCatalogo}/${capaFinal.replace(/^\.\.\//, '')}`;
         }
+        const capaHtml = capaFinal
+            ? `<img src="${escapeHtml(capaFinal)}" alt="Capa de ${escapeHtml(livro.titulo)}" class="book-cover" loading="lazy" onerror="this.outerHTML=this.dataset.fallback" data-fallback="${escapeHtml(renderCapaNeutra(livro.titulo, livro.autor))}">`
+            : renderCapaNeutra(livro.titulo, livro.autor);
 
         return `
             <article class="book-card" data-id="${livro.id}">
                 <div class="cover-placeholder">
-                    <img src="${escapeHtml(capaFinal)}" 
-                         alt="Capa de ${escapeHtml(livro.titulo)}" 
-                         class="book-cover" 
-                         loading="lazy" 
-                         onerror="this.onerror=null; this.src='${placeholderSvg}'">
+                    ${capaHtml}
                     <span class="tag">${escapeHtml(livro.categoria || 'Manual Principal')}</span>
                     ${livro.usuario_submissao_nome ? `<span class="tag" style="top: 36px; background: rgba(16, 185, 129, 0.25); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.45);">✨ Fã: ${escapeHtml(livro.usuario_submissao_nome)}</span>` : ''}
                     ${badgeAquisicaoHtml}
@@ -260,7 +288,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
 
                     <span class="system">${escapeHtml(livro.sistema || 'RPG')}</span>
-                    <h3 style="font-size: 1.15rem; margin: 6px 0 8px 0; color: var(--text-main); line-height: 1.35;">${escapeHtml(livro.titulo)}</h3>
+                    <h3 style="font-size: 1.15rem; margin: 6px 0 4px 0; color: var(--text-main); line-height: 1.35;">${escapeHtml(livro.titulo)}</h3>
+                    <p style="color: var(--accent-color); font-size: 0.85rem; margin: 0 0 8px 0; font-weight: 600;">${escapeHtml(livro.autor || '')}</p>
                     <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.5; margin-bottom: 18px; flex-grow: 1;">
                         ${escapeHtml(livro.sinopse ? (livro.sinopse.length > 130 ? livro.sinopse.slice(0, 130) + '...' : livro.sinopse) : 'Grimório do acervo dracônico.')}
                     </p>

@@ -8,11 +8,17 @@ html {
 }
 
 body {
+    background: linear-gradient(rgba(14, 10, 8, 0.74), rgba(18, 12, 9, 0.84)), url('/imagens/biblioteca-rpg-bg.jpg') center/cover fixed no-repeat;
     background-color: var(--bg-color);
     color: var(--text-main);
     line-height: 1.6;
     margin: 0;
     padding: 0;
+}
+
+html.light-theme body {
+    background: linear-gradient(rgba(248, 240, 224, 0.84), rgba(238, 224, 196, 0.90)), url('/imagens/biblioteca-rpg-bg.jpg') center/cover fixed no-repeat;
+    background-color: var(--bg-color);
 }
 
 /* ================= HEADER ================= */

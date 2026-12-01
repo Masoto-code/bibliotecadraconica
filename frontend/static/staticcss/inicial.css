@@ -8,12 +8,24 @@
 }
 
 body {
-    background-color: var(--bg-color);
-    color: var(--text-main);
-    font-family: 'Segoe UI', Georgia, serif;
+    background: linear-gradient(rgba(18, 12, 8, 0.78), rgba(24, 15, 10, 0.88)), url('/imagens/biblioteca-rpg-bg.jpg') center/cover fixed no-repeat;
+    background-color: #16100b;
+    color: #f4ead5;
+    font-family: 'Georgia', 'Palatino Linotype', 'Book Antiqua', serif;
     margin: 0;
     padding: 0;
     line-height: 1.6;
+}
+
+html.light-theme body {
+    background: linear-gradient(rgba(248, 240, 224, 0.86), rgba(238, 224, 196, 0.92)), url('/imagens/biblioteca-rpg-bg.jpg') center/cover fixed no-repeat;
+    background-color: #f4ead5;
+    color: #2b1d12;
+}
+
+h1, h2, h3, .hero h2, .logo h1 {
+    font-family: 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+    letter-spacing: 0.8px;
 }
 
 /* ================= 1. CABEÇALHO & LOGO ================= */

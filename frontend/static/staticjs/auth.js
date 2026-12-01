@@ -46,7 +46,7 @@ const Auth = {
 
     // Renderiza o avatar
     renderAvatar(avatar, tamanho = 28) {
-        if (!avatar) avatar = '🧙‍♂️';
+        if (!avatar) avatar = '/imagens/avatar-padrao.svg';
         const isImagem = avatar.startsWith('data:image') || avatar.startsWith('http') || avatar.includes('/');
         if (isImagem) {
             return `<img src="${avatar}" alt="Avatar" style="width: ${tamanho}px; height: ${tamanho}px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent-color, #facc15); vertical-align: middle; display: inline-block;">`;
@@ -134,7 +134,7 @@ const Auth = {
         }
     },
 
-    async register(nome, email, senha, avatar = '⚔️') {
+    async register(nome, email, senha, confirmarSenha = null, avatar = '/imagens/avatar-padrao.svg') {
         nome = (nome || '').trim();
         email = (email || '').trim().toLowerCase();
 
@@ -142,18 +142,24 @@ const Auth = {
         if (!checagemSenha.valida) {
             return { sucesso: false, erro: checagemSenha.erro };
         }
+        if (confirmarSenha !== null && senha !== confirmarSenha) {
+            return { sucesso: false, erro: 'A senha e a confirmação de senha não coincidem.' };
+        }
 
         try {
+            const payload = { nome, email, senha, avatar };
+            if (confirmarSenha !== null) payload.confirmar_senha = confirmarSenha;
+
             const res = await fetch(`${this.getBaseUrl()}/api/auth/register`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ nome, email, senha, avatar })
+                body: JSON.stringify(payload)
             });
 
             const data = await res.json();
             if (res.ok && data.usuario) {
                 this.salvarUsuario(data.usuario);
-                return { sucesso: true, mensagem: data.mensagem, usuario: data.usuario };
+                return { sucesso: true, mensagem: data.mensagem, email_enviado: !!data.email_enviado, usuario: data.usuario };
             } else {
                 return { sucesso: false, erro: data.erro || 'Erro ao criar conta.' };
             }
@@ -187,6 +193,43 @@ const Auth = {
             };
             this.salvarUsuario(usuarioSessao);
             return { sucesso: true, mensagem: 'Cadastro na guilda concluído com sucesso!', usuario: usuarioSessao };
+        }
+    },
+
+    async confirmarEmail(email, token) {
+        try {
+            const res = await fetch(`${this.getBaseUrl()}/api/auth/confirmar-email`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, token })
+            });
+            const data = await res.json();
+            return { sucesso: res.ok, mensagem: data.mensagem || data.erro };
+        } catch {
+            return { sucesso: false, mensagem: 'Ops, algo deu errado. Tente novamente em instantes.' };
+        }
+    },
+
+    async uploadImagemUsuario(endpoint, arquivo) {
+        const u = this.getUsuario();
+        if (!u) return { sucesso: false, erro: 'Você precisa estar logado.' };
+        const formData = new FormData();
+        formData.append('usuario_id', u.id);
+        formData.append('email', u.email || '');
+        formData.append('arquivo', arquivo);
+        try {
+            const res = await fetch(`${this.getBaseUrl()}${endpoint}`, {
+                method: 'POST',
+                body: formData
+            });
+            const data = await res.json();
+            if (res.ok && data.usuario) {
+                this.salvarUsuario(data.usuario);
+                return { sucesso: true, usuario: data.usuario, mensagem: data.mensagem };
+            }
+            return { sucesso: false, erro: data.erro || 'Ops, algo deu errado. Tente novamente em instantes.' };
+        } catch {
+            return { sucesso: false, erro: 'Ops, algo deu errado. Tente novamente em instantes.' };
         }
     },
 

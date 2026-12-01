@@ -459,6 +459,80 @@ if (window._draconicaForumIniciado) {
             renderizarComentariosTopico(topico.comentarios || []);
         };
 
+        function renderizarItemComentario(c, nivel = 0) {
+            const estrelas = nivel === 0 ? ('★'.repeat(c.avaliacao || 5) + '☆'.repeat(5 - (c.avaliacao || 5))) : '';
+            const dataFmt = c.data_criacao ? new Date(c.data_criacao).toLocaleDateString('pt-BR') : 'Recentemente';
+            const avatarHtml = (typeof Auth !== 'undefined' && Auth.renderAvatar)
+                ? Auth.renderAvatar(c.avatar || '/imagens/avatar-padrao.svg', 30)
+                : `<img src="${c.avatar || '/imagens/avatar-padrao.svg'}" alt="Avatar" style="width:30px;height:30px;border-radius:50%;object-fit:cover;">`;
+            const margem = Math.min(nivel * 24, 72);
+            const bordaEsq = nivel > 0 ? 'border-left: 3px solid var(--accent-color);' : '';
+            const respostasHtml = (c.respostas && c.respostas.length > 0)
+                ? c.respostas.map(r => renderizarItemComentario(r, nivel + 1)).join('')
+                : '';
+
+            return `
+                <div class="comentario-item" style="margin-left: ${margem}px; background: var(--card-bg); border: 1px solid var(--border-color); ${bordaEsq} border-radius: 8px; padding: 14px; margin-bottom: 10px; box-shadow: var(--shadow-sm);">
+                    <div class="comentario-item-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 10px;">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            ${avatarHtml}
+                            <strong style="color: var(--accent-color);">${escapeHtml(c.usuario)}</strong>
+                        </div>
+                        ${estrelas ? `<span style="color: var(--star-active); font-size: 1.05rem; letter-spacing: 2px;">${estrelas}</span>` : ''}
+                    </div>
+                    <p style="color: var(--text-main); line-height: 1.5; margin: 8px 0;">${escapeHtml(c.texto)}</p>
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                        <small style="color: var(--text-muted);">Postado em: ${dataFmt}</small>
+                        <button type="button" onclick="abrirRespostaComentario(${c.id})" style="background: transparent; border: 1px solid var(--accent-color); color: var(--accent-color); border-radius: 6px; padding: 4px 10px; font-size: 0.82rem; cursor: pointer;">↩️ Responder</button>
+                    </div>
+                    <div id="reply-box-${c.id}" style="display: none; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-color);">
+                        <textarea id="reply-text-${c.id}" rows="2" placeholder="Escreva sua resposta..." style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--input-bg); color: var(--text-main); box-sizing: border-box;"></textarea>
+                        <div style="display: flex; gap: 8px; margin-top: 6px;">
+                            <button type="button" onclick="enviarRespostaComentario(${c.id})" style="background: var(--accent-color); color: var(--accent-text); border: none; border-radius: 6px; padding: 6px 12px; font-weight: bold; cursor: pointer;">Enviar Resposta</button>
+                            <button type="button" onclick="document.getElementById('reply-box-${c.id}').style.display='none'" style="background: transparent; color: var(--text-muted); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 12px; cursor: pointer;">Cancelar</button>
+                        </div>
+                    </div>
+                </div>
+                ${respostasHtml}
+            `;
+        }
+
+        window.abrirRespostaComentario = function(comentarioId) {
+            const box = document.getElementById(`reply-box-${comentarioId}`);
+            if (box) {
+                box.style.display = box.style.display === 'none' ? 'block' : 'none';
+            }
+        };
+
+        window.enviarRespostaComentario = async function(parentId) {
+            const textEl = document.getElementById(`reply-text-${parentId}`);
+            const texto = textEl ? textEl.value.trim() : '';
+            if (!texto) {
+                alert('Escreva sua resposta antes de enviar.');
+                return;
+            }
+            const u = (typeof Auth !== 'undefined' && Auth.getUsuario) ? Auth.getUsuario() : null;
+            const usuario = (u && u.nome) || document.getElementById('comentarioUsuario')?.value.trim() || 'Aventureiro';
+            const avatar = (u && u.avatar) || '/imagens/avatar-padrao.svg';
+
+            try {
+                const res = await fetch(`${(window.location.origin && window.location.origin.startsWith('http') ? '' : 'http://localhost:5000')}/api/forum/topicos/${topicoAtivoId}/comentarios`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ usuario, avatar, texto, avaliacao: 5, parent_id: parentId })
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    renderizarComentariosTopico(data.comentarios || []);
+                    carregarTopicos();
+                } else {
+                    alert('Ops, algo deu errado. Tente novamente em instantes.');
+                }
+            } catch {
+                alert('Ops, algo deu errado. Tente novamente em instantes.');
+            }
+        };
+
         function renderizarComentariosTopico(comentarios) {
             const container = document.getElementById('listaComentariosTopico');
             if (!container) return;
@@ -472,20 +546,7 @@ if (window._draconicaForumIniciado) {
                 return;
             }
 
-            container.innerHTML = comentarios.map(c => {
-                const estrelas = '★'.repeat(c.avaliacao || 5) + '☆'.repeat(5 - (c.avaliacao || 5));
-                const dataFmt = c.data_criacao ? new Date(c.data_criacao).toLocaleDateString('pt-BR') : 'Recentemente';
-                return `
-                    <div class="comentario-item" style="background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 16px; margin-bottom: 14px; box-shadow: var(--shadow-sm);">
-                        <div class="comentario-item-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                            <strong style="color: var(--accent-color);">👤 ${escapeHtml(c.usuario)}</strong>
-                            <span style="color: var(--star-active); font-size: 1.1rem; letter-spacing: 2px;">${estrelas}</span>
-                        </div>
-                        <p style="color: var(--text-main); line-height: 1.5; margin: 8px 0;">${escapeHtml(c.texto)}</p>
-                        <small style="color: var(--text-muted);">Postado em: ${dataFmt}</small>
-                    </div>
-                `;
-            }).join('');
+            container.innerHTML = comentarios.map(c => renderizarItemComentario(c, 0)).join('');
         }
 
         if (btnFecharVerTopico) {
@@ -547,8 +608,10 @@ if (window._draconicaForumIniciado) {
                     submitBtn.textContent = 'Enviando resenha...';
                 }
 
+                const u = (typeof Auth !== 'undefined' && Auth.getUsuario) ? Auth.getUsuario() : null;
                 const novoComentario = {
                     usuario: usuario,
+                    avatar: (u && u.avatar) || '/imagens/avatar-padrao.svg',
                     texto: texto,
                     avaliacao: avaliacaoComentario
                 };

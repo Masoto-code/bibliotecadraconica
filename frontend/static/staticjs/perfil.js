@@ -82,6 +82,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     function renderizarDadosPerfil(u) {
         if (!u) return;
 
+        // Banner do Perfil
+        const elBanner = document.getElementById('perfilBanner');
+        if (elBanner && u.banner) {
+            elBanner.style.backgroundImage = `url('${u.banner}')`;
+            elBanner.style.backgroundSize = 'cover';
+            elBanner.style.backgroundPosition = 'center';
+        }
+
         // Avatar
         if (elAvatarDisplay) {
             const isImagem = u.avatar && (u.avatar.startsWith('data:image') || u.avatar.startsWith('http') || u.avatar.includes('/'));
@@ -595,6 +603,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                 status_jogo: novoStatus,
                 avatar: avatarSelecionado
             });
+
+            const bannerInput = document.getElementById('uploadBannerInput');
+            if (bannerInput && bannerInput.files && bannerInput.files[0]) {
+                const resBanner = await Auth.uploadImagemUsuario('/api/usuarios/banner', bannerInput.files[0]);
+                if (resBanner.sucesso && resBanner.usuario) {
+                    res.usuario = resBanner.usuario;
+                }
+            }
 
             if (res.sucesso) {
                 if (editFeedback) {

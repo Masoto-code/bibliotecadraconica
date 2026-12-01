@@ -10,7 +10,7 @@
     --card-bg: #1c1f2b;
     --card-border: #2a2f42;
     --card-hover: #232737;
-    --hero-bg: linear-gradient(180deg, #151821 0%, #0d0f14 100%);
+    --hero-bg: rgba(21, 24, 33, 0.72);
     --accent-color: #facc15;
     --accent-hover: #eab308;
     --accent-text: #000000;
@@ -38,7 +38,7 @@
     --card-bg: #ffffff;
     --card-border: #e2e8f0;
     --card-hover: #f8fafc;
-    --hero-bg: linear-gradient(180deg, #ffffff 0%, #edf1f7 100%);
+    --hero-bg: rgba(255, 255, 255, 0.78);
     --accent-color: #d97706;
     --accent-hover: #b45309;
     --accent-text: #ffffff;

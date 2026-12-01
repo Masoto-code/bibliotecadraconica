@@ -9,7 +9,10 @@ class Usuario(models.Model):
     bio = models.TextField(blank=True, default='')
     status_jogo = models.CharField(max_length=50, default='procurando_campanha')
     is_admin = models.BooleanField(default=False)
+    email_confirmado = models.BooleanField(default=False)
+    email_token = models.CharField(max_length=100, blank=True, default='')
     reset_token = models.CharField(max_length=100, blank=True, default='')
+    banner = models.CharField(max_length=500, blank=True, default='')
     data_criacao = models.DateTimeField(auto_now_add=True)
 
     def set_senha(self, raw_password):
@@ -37,6 +40,8 @@ class Usuario(models.Model):
             'bio': self.bio,
             'status_jogo': self.status_jogo,
             'is_admin': self.eh_administrador(),
+            'email_confirmado': self.email_confirmado,
+            'banner': self.banner,
             'data_criacao': self.data_criacao.strftime('%Y-%m-%d %H:%M:%S') if self.data_criacao else None
         }
 
@@ -64,6 +69,7 @@ class Livro(models.Model):
     tipo_link = models.CharField(max_length=50, null=True, blank=True)  # 'compra', 'financiamento' ou None
     downloads = models.IntegerField(default=0)
     status_aprovacao = models.CharField(max_length=20, choices=STATUS_CHOICES, default='aprovado')
+    oculto = models.BooleanField(default=False)
     motivo_rejeicao = models.TextField(blank=True, default='')
     usuario_submissao = models.ForeignKey(Usuario, on_delete=models.SET_NULL, null=True, blank=True, related_name='livros_submetidos')
     data_criacao = models.DateTimeField(auto_now_add=True)
@@ -84,6 +90,7 @@ class Livro(models.Model):
             'tipo_link': self.tipo_link,
             'downloads': self.downloads,
             'status_aprovacao': self.status_aprovacao,
+            'oculto': self.oculto,
             'motivo_rejeicao': self.motivo_rejeicao,
             'usuario_submissao_id': self.usuario_submissao_id,
             'usuario_submissao_nome': self.usuario_submissao.nome if self.usuario_submissao else None,
@@ -145,7 +152,8 @@ class ForumTopico(models.Model):
             'media_avaliacao': media_aval
         }
         if include_comentarios:
-            data['comentarios'] = [c.to_dict() for c in coms]
+            raizes = coms.filter(parent__isnull=True)
+            data['comentarios'] = [c.to_dict(include_respostas=True) for c in raizes]
         return data
 
     def __str__(self):
@@ -154,20 +162,36 @@ class ForumTopico(models.Model):
 
 class ForumComentario(models.Model):
     topico = models.ForeignKey(ForumTopico, on_delete=models.CASCADE, related_name='comentarios')
+    parent = models.ForeignKey('self', on_delete=models.CASCADE, null=True, blank=True, related_name='respostas')
     usuario = models.CharField(max_length=150, default='Mochileiro')
+    avatar = models.TextField(blank=True, default='')
     texto = models.TextField()
     avaliacao = models.IntegerField(default=5)
     data_criacao = models.DateTimeField(auto_now_add=True)
 
-    def to_dict(self):
-        return {
+    def get_avatar(self):
+        if self.avatar:
+            return self.avatar
+        u = Usuario.objects.filter(nome__iexact=self.usuario).first()
+        if u and u.avatar:
+            return u.avatar
+        return '/imagens/avatar-padrao.svg'
+
+    def to_dict(self, include_respostas=False):
+        data = {
             'id': self.id,
             'topico_id': self.topico_id,
+            'parent_id': self.parent_id,
             'usuario': self.usuario,
+            'avatar': self.get_avatar(),
             'texto': self.texto,
             'avaliacao': self.avaliacao,
             'data_criacao': self.data_criacao.strftime('%Y-%m-%d %H:%M:%S') if self.data_criacao else None
         }
+        if include_respostas:
+            filhos = self.respostas.all().order_by('data_criacao')
+            data['respostas'] = [f.to_dict(include_respostas=True) for f in filhos]
+        return data
 
     def __str__(self):
         return f"Comentário de {self.usuario} no tópico {self.topico_id}"
